@@ -1,0 +1,17 @@
+{
+  "name": "my-project",
+  "version": "1.0.0",
+  "dependencies": {
+    "@types/node": "latest",
+    "autocannon": "^7.15.0",
+    "express": "latest",
+    "fastify": "latest",
+    "pretty-bytes": "latest",
+    "timestring": "^1",
+    "mongodb": "latest"
+  },
+  "devDependencies": {
+    "autocannon": "^7",
+    "timestring": "^1"
+  }
+}
