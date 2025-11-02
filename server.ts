@@ -16,7 +16,7 @@ const CONNECTIONS = Number(process.env.CONNECTIONS || 200);
 const PIPELINING = Number(process.env.PIPELINING || 1);
 const WARMUP = Number(process.env.WARMUP || 5);
 const JSON_SIZE = Number(process.env.JSON_SIZE || 0);
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://localhost:27017/test";
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://suissa:VailaAmigao_88345@localhost:27666/bun-benchmark?authSource=admin";
 const MONGO_DB = process.env.MONGO_DB || ""; // se vazio, usa da URI
 const MONGO_COLL = process.env.MONGO_COLL || "bench_items";
 const IO_SAMPLE_FILE = process.env.IO_SAMPLE_FILE || "/tmp/bench-sample.bin";
@@ -36,7 +36,10 @@ function fmtNum(n: number | null | undefined, d = 2) {
 }
 function toComparisonTables(rows: any[]) {
   const byPath: Record<string, { express?: any; fastify?: any }> = {};
-  for (const r of rows) { (byPath[r.path] ||= {} as any)[r.stack.toLowerCase()] = r; }
+  for (const r of rows) { 
+    const stack = r.stack.toLowerCase() as 'express' | 'fastify';
+    (byPath[r.path] ||= {} as any)[stack] = r; 
+  }
   let md = "";
   for (const p of Object.keys(byPath).sort()) {
     const E = byPath[p].express, F = byPath[p].fastify;
@@ -162,15 +165,15 @@ async function startExpress() {
   await ensureSampleFile();
   const app = express();
 
-  app.get("/text", (_req, res) => res.type("text/plain").send("ok"));
-  app.get("/json", (_req, res) => res.json(JSON_SIZE ? { ok: true, pad: "x".repeat(JSON_SIZE) } : { ok: true }));
+  app.get("/text", (_req: any, res: { type: (arg0: string) => { (): any; new(): any; send: { (arg0: string): any; new(): any; }; }; }) => res.type("text/plain").send("ok"));
+  app.get("/json", (_req: any, res: { json: (arg0: { ok: boolean; pad: string; } | { ok: boolean; pad?: undefined; }) => any; }) => res.json(JSON_SIZE ? { ok: true, pad: "x".repeat(JSON_SIZE) } : { ok: true }));
 
-  app.get("/io/read", async (_req, res) => {
+  app.get("/io/read", async (_req: any, res: { type: (arg0: string) => { (): any; new(): any; send: { (arg0: Buffer<ArrayBufferLike> | null): void; new(): any; }; }; }) => {
     // lê de cache em memória (simula hot path com I/O inicial)
     res.type("application/octet-stream").send(cachedSample);
   });
 
-  app.get("/io/write", async (_req, res) => {
+  app.get("/io/write", async (_req: any, res: { json: (arg0: { ok: boolean; }) => void; }) => {
     const tmp = path.join("/tmp", `bench-${Date.now()}-${Math.random().toString(16).slice(2)}.bin`);
     const buf = crypto.randomBytes(64 * 1024);
     await fsp.writeFile(tmp, buf);
@@ -178,13 +181,13 @@ async function startExpress() {
     res.json({ ok: true });
   });
 
-  app.get("/mongo/find", async (_req, res) => {
+  app.get("/mongo/find", async (_req: any, res: { json: (arg0: { ok: boolean; hit: boolean; }) => void; }) => {
     const id = new ObjectId(); // rotaciona: 50% hit/50% miss é ok para teste
     const doc = await collection!.findOne({ _id: id }) || null;
     res.json({ ok: true, hit: !!doc });
   });
 
-  app.get("/mongo/insert", async (_req, res) => {
+  app.get("/mongo/insert", async (_req: any, res: { json: (arg0: { ok: boolean; insertedId: any; }) => void; }) => {
     const doc = { kind: "req", ts: new Date(), pad: "x".repeat(Math.min(JSON_SIZE, 2048)) };
     const r = await collection!.insertOne(doc);
     res.json({ ok: true, insertedId: r.insertedId });
